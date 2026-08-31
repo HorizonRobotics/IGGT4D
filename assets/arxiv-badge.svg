@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="151" height="28" role="img" aria-label="arXiv: 2607.19228">
+  <title>arXiv: 2607.19228</title>
+  <clipPath id="round">
+    <rect width="151" height="28" rx="4"/>
+  </clipPath>
+  <g clip-path="url(#round)">
+    <rect width="67" height="28" fill="#555"/>
+    <rect x="67" width="84" height="28" fill="#c94444"/>
+  </g>
+  <g stroke="#b31b1b" stroke-width="1.7" stroke-linecap="round">
+    <path d="M10 8l10 12"/>
+    <path d="M20 8L10 20"/>
+  </g>
+  <g fill="#fff" font-family="Verdana,DejaVu Sans,sans-serif" font-size="13" text-anchor="middle">
+    <text x="44" y="18.5">arXiv</text>
+    <text x="109" y="18.5">2607.19228</text>
+  </g>
+</svg>

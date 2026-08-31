@@ -1,0 +1,12 @@
+addict
+einops
+evo
+imageio
+numpy>=1.24,<2
+omegaconf
+opencv-python
+pillow
+safetensors
+torch>=2.5
+torchvision
+tqdm

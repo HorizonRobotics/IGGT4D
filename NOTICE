@@ -1,0 +1,21 @@
+THIRD_PARTY_NOTICES
+
+IGGT4D, Copyright (c) 2026 Beijing Horizon Information Technology Co., Ltd.
+
+Unless otherwise specified, all original source code in this repository is
+licensed under the Apache License, Version 2.0.
+
+Third-party components and modifications thereof retain their original
+licenses. See below for the list of third-party projects.
+
+1. Depth-Anything-3
+   https://github.com/ByteDance-Seed/Depth-Anything-3
+
+   This repository includes code derived from Depth-Anything-3, which is
+   licensed under the Apache License, Version 2.0. See the original repository
+   for more details.
+
+In addition to this file, individual source files or directories may include
+their own attribution and license notices where required. Users of this
+repository are responsible for complying with the applicable licenses of all
+included third-party components.

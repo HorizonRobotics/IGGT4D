@@ -1,20 +1,135 @@
-# IGGT4D: Streaming 4D Instance-Grounded Geometry Transformer
+<h1 align="center">
+  <img src="assets/icon.png" alt="IGGT4D icon" width="40" align="middle">
+  IGGT4D: Streaming 4D Instance-Grounded<br>
+  Geometry Transformer
+</h1>
 
-[**Project Page**](https://iggt4d.github.io/) | [**arXiv**](https://arxiv.org/abs/2607.19228)
+<p align="center">
+  Zhengyu Zou<sup>1,&#8224;</sup>, Hao Li<sup>2</sup>, Kuixuan Jiao<sup>1,&#8224;</sup>, Liu Liu<sup>1,&#8225;</sup>, Tingyang Xiao<sup>1</sup>,<br>
+  Xiaolin Zhou<sup>1</sup>, Fangzhou Hong<sup>2</sup>, Zhizhong Su<sup>1</sup>, Dingwen Zhang<sup>3,&#9993;</sup>, Ziwei Liu<sup>2</sup>
+</p>
 
-## Status
+<p align="center">
+  <sup>1</sup>Horizon Robotics &nbsp;&nbsp;&nbsp;
+  <sup>2</sup>S-Lab, Nanyang Technological University &nbsp;&nbsp;&nbsp;
+  <sup>3</sup>Institute of Artificial Intelligence, Hefei Comprehensive National Science Center
+</p>
 
-🚧 Code, checkpoints, and dataset are coming soon.
+<p align="center">
+  <sup>&#8224;</sup>Intern at Horizon Robotics &nbsp;&nbsp;&nbsp;
+  <sup>&#8225;</sup>Project Leader &nbsp;&nbsp;&nbsp;
+  <sup>&#9993;</sup>Corresponding Author
+</p>
+
+<div align="center">
+
+[![Project Page: IGGT4D](assets/project-page-badge.svg)](https://iggt4d.github.io/) [![arXiv: 2607.19228](assets/arxiv-badge.svg)](https://arxiv.org/abs/2607.19228) [![Hugging Face: IGGT4D checkpoint](assets/huggingface-badge.svg)](https://huggingface.co/HorizonRobotics/IGGT4D)
+
+</div>
+
+---
+
+This is the official repository for the paper **IGGT4D: Streaming 4D Instance-Grounded Geometry Transformer**.
+
+## Overview
+
+**IGGT4D** is a streaming instance-grounded geometry Transformer for online 4D scene understanding. It processes video frames sequentially, reuses historical context through causal spatiotemporal modeling, and incrementally updates a unified representation of camera motion, scene geometry, and object identity. We also introduce **InsScene4D-147K**, a large-scale dataset with RGB images, depth, camera poses, and temporally consistent instance masks for unified geometry-instance learning.
+
+## Installation
+
+Clone [HorizonRobotics/IGGT4D](https://github.com/HorizonRobotics/IGGT4D), create
+a Conda environment with Python 3.10, and install PyTorch. The commands below
+use PyTorch 2.8.0 with CUDA 12.8 as an example:
+
+```bash
+git clone https://github.com/HorizonRobotics/IGGT4D.git
+cd IGGT4D
+
+conda create -n iggt4d python=3.10 -y
+conda activate iggt4d
+
+pip install torch==2.8.0 torchvision==0.23.0 torchaudio==2.8.0 --index-url https://download.pytorch.org/whl/cu128
+pip install -e .
+```
+
+## Checkpoint
+
+Download the model checkpoint from [Hugging Face](https://huggingface.co/HorizonRobotics/IGGT4D)
+and save it as `checkpoints/model.safetensors`.
+
+## Inference
+
+Run streaming inference on the demo sequence:
+
+```bash
+python streaming_infer.py
+```
+
+### Options
+
+- `--mode full`: use full-attention (offline) inference.
+- `--camera`: enable camera pose input.
+- `--save-npy`: save prediction results as NPY files.
+- `--save-ply`: save RGB and instance-feature PCA point clouds.
+
+Run on a custom image sequence:
+
+```bash
+python streaming_infer.py \
+  --image-dir /path/to/images \
+  --output-dir /path/to/output
+```
+
+### Input
+
+```python
+image       # RGB image sequence (B, N, 3, H, W)
+extrinsics  # Optional world-to-camera extrinsics (B, N, 4, 4)
+intrinsics  # Optional camera intrinsics (B, N, 3, 3)
+```
+
+### Output
+
+```python
+pred["depth"]        # Predicted depth maps (B, N, H, W)
+pred["depth_conf"]   # Per-pixel depth confidence scores (B, N, H, W)
+pred["ins_feature"]  # Per-pixel instance embeddings (B, N, 8, H, W)
+pred["ins_mask"]     # Instance masks produced by clustering (B, N, H, W)
+pred["extrinsics"]   # World-to-camera extrinsics (B, N, 3, 4)
+pred["intrinsics"]   # Camera intrinsics (B, N, 3, 3)
+```
+
+## To-Do List
+
+- [x] Release the paper and project page
+- [x] Release the inference code
+- [x] Release the model checkpoints
+- [ ] Release the dataset
+- [ ] Release the training code
+- [ ] Release the benchmark
+- [ ] Release the evaluation code
+
+## Acknowledgements
+
+IGGT4D is built upon the following excellent open-source projects:
+
+- [Depth Anything 3](https://github.com/bytedance-seed/depth-anything-3)
+- [IGGT](https://github.com/lifuguan/IGGT_official)
+
+We sincerely thank the authors for making their work publicly available and
+encourage readers to explore and cite the corresponding works.
+
+## License
+
+Licensed under the Apache License 2.0. See [LICENSE](LICENSE).
 
 ## Citation
 
 ```bibtex
-@misc{zou2026iggt4d,
-  title         = {IGGT4D: Streaming 4D Instance-Grounded Geometry Transformer},
-  author        = {Zhengyu Zou and Hao Li and Kuixuan Jiao and Liu Liu and Tingyang Xiao and Xiaolin Zhou and Fangzhou Hong and Zhizhong Su and Dingwen Zhang and Ziwei Liu},
-  year          = {2026},
-  eprint        = {2607.19228},
-  archivePrefix = {arXiv},
-  primaryClass  = {cs.CV}
+@article{zou2026iggt4d,
+  title={IGGT4D: Streaming 4D Instance-Grounded Geometry Transformer},
+  author={Zou, Zhengyu and Li, Hao and Jiao, Kuixuan and Liu, Liu and Xiao, Tingyang and Zhou, Xiaolin and Hong, Fangzhou and Su, Zhizhong and Zhang, Dingwen and Liu, Ziwei},
+  journal={arXiv preprint arXiv:2607.19228},
+  year={2026}
 }
 ```

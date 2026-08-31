@@ -1,0 +1,47 @@
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[project]
+name = "iggt4d"
+version = "0.1.0"
+description = "Minimal single-scene inference code for IGGT4D"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { file = "LICENSE" }
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "License :: OSI Approved :: Apache Software License",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+dependencies = [
+    "addict",
+    "einops",
+    "evo",
+    "imageio",
+    "numpy>=1.24,<2",
+    "omegaconf",
+    "opencv-python",
+    "pillow",
+    "safetensors",
+    "torch>=2.5",
+    "torchvision",
+    "tqdm",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["iggt4d"]
+
+[tool.hatch.build.targets.sdist]
+only-include = [
+    "LICENSE",
+    "README.md",
+    "pyproject.toml",
+    "requirements.txt",
+    "streaming_infer.py",
+    "iggt4d",
+]
