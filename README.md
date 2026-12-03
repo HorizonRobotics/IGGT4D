@@ -23,7 +23,7 @@
 
 <div align="center">
 
-[![Project Page: IGGT4D](assets/project-page-badge.svg)](https://iggt4d.github.io/) [![arXiv: 2607.19228](assets/arxiv-badge.svg)](https://arxiv.org/abs/2607.19228) [![Hugging Face: IGGT4D checkpoint](assets/huggingface-badge.svg)](https://huggingface.co/HorizonRobotics/IGGT4D)
+[![Project Page: IGGT4D](assets/project-page-badge.svg)](https://iggt4d.github.io/) [![arXiv: 2607.19228](assets/arxiv-badge.svg)](https://arxiv.org/abs/2607.19228) [![Hugging Face: IGGT4D checkpoint](assets/huggingface-badge.svg)](https://huggingface.co/HorizonRobotics/IGGT4D) [![Hugging Face: IGGT4D Benchmark](assets/huggingface-benchmark-badge.svg)](https://huggingface.co/datasets/HorizonRobotics/IGGT4D-Benchmark)
 
 </div>
 
@@ -99,6 +99,10 @@ pred["extrinsics"]   # World-to-camera extrinsics (B, N, 3, 4)
 pred["intrinsics"]   # Camera intrinsics (B, N, 3, 3)
 ```
 
+## Evaluation
+
+See the [evaluation guide](evaluation/evaluation.md) for static and dynamic geometry, instance segmentation, and open-vocabulary semantic segmentation. The [IGGT4D Benchmark](https://huggingface.co/datasets/HorizonRobotics/IGGT4D-Benchmark) hosts the instance and semantic evaluation archives.
+
 ## To-Do List
 
 - [x] Release the paper and project page
@@ -106,8 +110,8 @@ pred["intrinsics"]   # Camera intrinsics (B, N, 3, 3)
 - [x] Release the model checkpoints
 - [ ] Release the dataset
 - [ ] Release the training code
-- [ ] Release the benchmark
-- [ ] Release the evaluation code
+- [x] Release the [benchmark](https://huggingface.co/datasets/HorizonRobotics/IGGT4D-Benchmark)
+- [x] Release the [evaluation code](evaluation/evaluation.md)
 
 ## Acknowledgements
 
@@ -121,7 +125,8 @@ encourage readers to explore and cite the corresponding works.
 
 ## License
 
-Licensed under the Apache License 2.0. See [LICENSE](LICENSE).
+Original code is licensed under the Apache License 2.0. See [LICENSE](LICENSE).
+Third-party code remains subject to its respective licenses.
 
 ## Citation
 

@@ -24,3 +24,9 @@ outputs/
 .DS_Store
 
 /.vscode/
+
+/benchmarks/**
+!/benchmarks/geo_bench/
+!/benchmarks/geo_bench/da3_bench/
+!/benchmarks/geo_bench/da3_bench/streaming_frame_orders/
+!/benchmarks/geo_bench/da3_bench/streaming_frame_orders/*.json

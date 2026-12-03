@@ -34,11 +34,14 @@ dependencies = [
 ]
 
 [tool.hatch.build.targets.wheel]
-packages = ["iggt4d"]
+packages = ["iggt4d", "evaluation"]
 
 [tool.hatch.build.targets.sdist]
 only-include = [
     "LICENSE",
+    "NOTICE",
+    "evaluation",
+    "benchmarks/geo_bench/da3_bench/streaming_frame_orders",
     "README.md",
     "pyproject.toml",
     "requirements.txt",

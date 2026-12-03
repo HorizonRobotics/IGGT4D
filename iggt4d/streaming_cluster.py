@@ -530,6 +530,7 @@ class StreamingInstanceClusterer:
         self.recent_observations: list[list[tuple[int, torch.Tensor, float]]] = []
         self.last_seen_frames: list[int] = []
         self.next_stable_id = 0
+        self.last_id_remap: torch.Tensor | None = None
         self.frame_index = 0
         self.saved_masks: list[torch.Tensor] = []
 
@@ -564,6 +565,7 @@ class StreamingInstanceClusterer:
     @torch.no_grad()
     def __call__(self, frame_feature: torch.Tensor) -> torch.Tensor:
         """Return the final stable-ID mask for one instance-feature frame."""
+        self.last_id_remap = None
         if frame_feature.ndim != 3:
             raise ValueError(
                 "Expected one INS feature frame with shape (H, W, C), "
@@ -734,6 +736,7 @@ class StreamingInstanceClusterer:
                 remap,
                 self.next_stable_id,
             )
+            self.last_id_remap = stable_id_remap
             self._merge_recent_state(remap)
             if self.rewrite_history_on_merge:
                 _rewrite_saved_masks(self.saved_masks, stable_id_remap)
