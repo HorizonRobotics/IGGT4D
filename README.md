@@ -1,5 +1,5 @@
 <h1 align="center">
-  <img src="assets/icon.png" alt="IGGT4D icon" width="40" align="middle">
+  <img src="assets/icon.png" alt="IGGT4D logo" width="51" align="absmiddle">
   IGGT4D: Streaming 4D Instance-Grounded<br>
   Geometry Transformer
 </h1>
@@ -11,7 +11,7 @@
 
 <p align="center">
   <sup>1</sup>Horizon Robotics &nbsp;&nbsp;&nbsp;
-  <sup>2</sup>S-Lab, Nanyang Technological University &nbsp;&nbsp;&nbsp;
+  <sup>2</sup>S-Lab, Nanyang Technological University<br>
   <sup>3</sup>Institute of Artificial Intelligence, Hefei Comprehensive National Science Center
 </p>
 
@@ -21,11 +21,13 @@
   <sup>&#9993;</sup>Corresponding Author
 </p>
 
-<div align="center">
-
-[![Project Page: IGGT4D](assets/project-page-badge.svg)](https://iggt4d.github.io/) [![arXiv: 2607.19228](assets/arxiv-badge.svg)](https://arxiv.org/abs/2607.19228) [![Hugging Face: IGGT4D checkpoint](assets/huggingface-badge.svg)](https://huggingface.co/HorizonRobotics/IGGT4D) [![Hugging Face: IGGT4D Benchmark](assets/huggingface-benchmark-badge.svg)](https://huggingface.co/datasets/HorizonRobotics/IGGT4D-Benchmark) [![Hugging Face: InsScene4D-147K Dataset](assets/huggingface-dataset-badge.svg)](https://huggingface.co/datasets/HorizonRobotics/IGGT4D-InsScene4D-147K)
-
-</div>
+<p align="center">
+  <a href="https://iggt4d.github.io/"><img src="assets/project-page-badge.svg" alt="Project Page: IGGT4D" height="22"></a>
+  <a href="https://arxiv.org/abs/2607.19228"><img src="assets/arxiv-badge.svg" alt="arXiv: 2607.19228" height="22"></a>
+  <a href="https://huggingface.co/HorizonRobotics/IGGT4D"><img src="assets/huggingface-badge.svg" alt="Hugging Face: IGGT4D checkpoint" height="22"></a>
+  <a href="https://huggingface.co/datasets/HorizonRobotics/IGGT4D-Benchmark"><img src="assets/huggingface-benchmark-badge.svg" alt="Hugging Face: IGGT4D Benchmark" height="22"></a>
+  <a href="https://huggingface.co/datasets/HorizonRobotics/IGGT4D-InsScene4D-147K"><img src="assets/huggingface-dataset-badge.svg" alt="Hugging Face: InsScene4D-147K Dataset" height="22"></a>
+</p>
 
 ---
 
