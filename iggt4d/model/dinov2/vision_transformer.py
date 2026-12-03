@@ -310,6 +310,11 @@ class DinoVisionTransformer(nn.Module):
     ):
         B, S, _, H, W = x.shape
         x = self.prepare_tokens_with_masks(x)
+        global_mask = kwargs.get("attn_mask")
+        if kwargs.get("causal_mask") and S > 1:
+            # Every token sees the entire current frame and all preceding frames.
+            frame = torch.arange(S, device=x.device).repeat_interleave(x.shape[2])
+            global_mask = frame[:, None] >= frame[None, :]
         output, total_block_len, aux_output = [], len(self.blocks), []
         export_feat_layers = [] if export_feat_layers is None else export_feat_layers
         blocks_to_take = range(total_block_len - n, total_block_len) if isinstance(n, int) else n
@@ -356,7 +361,7 @@ class DinoVisionTransformer(nn.Module):
                 x[:, :, 0] = cam_token
 
             if self.alt_start != -1 and i >= self.alt_start and i % 2 == 1:
-                attn_mask = kwargs.get("attn_mask", None)
+                attn_mask = global_mask
                 if use_cache:
                     x, new_kv = self.process_attention(
                         x, blk, "global", pos=g_pos, attn_mask=attn_mask,

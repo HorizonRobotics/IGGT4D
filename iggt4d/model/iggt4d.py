@@ -101,11 +101,15 @@ class IGGT4DNet(nn.Module):
         match_threshold: float = CLUSTERING_CONFIG["match_threshold"],
         grow_threshold: float = CLUSTERING_CONFIG["grow_threshold"],
         min_pixels: int = CLUSTERING_CONFIG["min_pixels"],
+        causal_mask: bool = False,
+        run_camera_head: bool = True,
     ) -> Dict[str, torch.Tensor]:
-        """Run full-sequence inference and cluster all instance features."""
+        """Process the sequence, optionally restricting attention to past and current frames."""
+        if causal_mask and ref_view_strategy != "first":
+            raise ValueError("Causal sequences must preserve the first frame as their reference")
         if extrinsics is not None:
             with torch.autocast(device_type=x.device.type, enabled=False):
-                cam_token = self.cam_enc(extrinsics, intrinsics, x.shape[-2:])
+                cam_token = self.cam_enc(extrinsics, intrinsics, x.shape[-2:], causal_mask=causal_mask)
         else:
             cam_token = None
 
@@ -113,6 +117,7 @@ class IGGT4DNet(nn.Module):
             'cam_token': cam_token,
             'ref_view_strategy': ref_view_strategy,
             'export_feat_layers': list(export_feat_layers or []),
+            'causal_mask': causal_mask,
         }
         # Preserve the caller's precision while releasing autocast weight copies
         # between backbone operations on long full-sequence inputs.
@@ -132,7 +137,7 @@ class IGGT4DNet(nn.Module):
         with torch.autocast(device_type=x.device.type, enabled=False):
             camera_output = (
                 None
-                if use_ray_pose
+                if use_ray_pose or not run_camera_head
                 else self._process_camera_estimation(feats, H, W, Dict())
             )
             head_feats = [(feat[0],) for feat in feats]
@@ -153,7 +158,8 @@ class IGGT4DNet(nn.Module):
             else:
                 if "ray_conf" in output:
                     del output.ray_conf
-                output.update(camera_output)
+                if camera_output is not None:
+                    output.update(camera_output)
 
         if export_feat_layers and aux_feats is not None:
             output.aux = self._extract_auxiliary_features(aux_feats, export_feat_layers, H, W)

@@ -33,14 +33,18 @@ dependencies = [
     "tqdm",
 ]
 
+[project.optional-dependencies]
+training = ["joblib", "PyYAML", "tensorboard", "setuptools<81"]
+
 [tool.hatch.build.targets.wheel]
-packages = ["iggt4d", "evaluation"]
+packages = ["iggt4d", "evaluation", "training"]
 
 [tool.hatch.build.targets.sdist]
 only-include = [
     "LICENSE",
     "NOTICE",
     "evaluation",
+    "training",
     "benchmarks/geo_bench/da3_bench/streaming_frame_orders",
     "README.md",
     "pyproject.toml",

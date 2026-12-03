@@ -580,7 +580,7 @@ def normalize_extrinsics(ex_t: torch.Tensor | None) -> torch.Tensor | None:
     dists = translations.norm(dim=-1)  # (B, N)
     
     # Compute median distance for each batch
-    median_dist = torch.median(dists, dim=-1)[0]  # (B,)
+    median_dist = dists.sort(dim=-1).values[:, (N - 1) // 2]
     median_dist = torch.clamp(median_dist, min=1e-1)
     
     # Normalize translation by median distance

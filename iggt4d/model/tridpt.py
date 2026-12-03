@@ -17,6 +17,7 @@
 
 from __future__ import annotations
 
+from functools import partial
 from typing import Sequence
 
 import torch
@@ -68,6 +69,7 @@ class TriDPT(nn.Module):
         head_names: tuple[str, str] = ("depth", "ray"),
         instance_layer_indices: tuple[int, int, int, int] = (0, 1, 2, 3),
         use_geo_prior: bool = True,
+        use_gradient_checkpointing: bool = True,
     ) -> None:
         super().__init__()
         if len(out_channels) != 4:
@@ -82,7 +84,9 @@ class TriDPT(nn.Module):
         self.conf_activation = conf_activation
         self.head_depth, self.head_ray = head_names
         self.instance_layer_indices = instance_layer_indices
+        self.training_instance_dtype = torch.bfloat16
         self.use_geo_prior = use_geo_prior
+        self.use_gradient_checkpointing = use_gradient_checkpointing
         self.depth_ray = nn.Module()
         self.instance = nn.Module()
 
@@ -279,9 +283,14 @@ class TriDPT(nn.Module):
             feat[0].reshape(batch_size * num_frames, num_tokens, channels)
             for feat in feats
         ]
+        # Recompute decoder activations during backward instead of retaining the
+        # full depth/ray/instance pyramids for every frame in the sequence.
+        decode = self._forward_chunk
+        if self.training and self.use_gradient_checkpointing:
+            decode = partial(checkpoint, decode, use_reentrant=False)
 
         if chunk_size is None or chunk_size >= batch_size * num_frames:
-            output = self._forward_chunk(
+            output = decode(
                 flat_feats, H, W, patch_start_idx, run_instance
             )
         else:
@@ -289,7 +298,7 @@ class TriDPT(nn.Module):
             for start in range(0, batch_size * num_frames, chunk_size):
                 end = min(start + chunk_size, batch_size * num_frames)
                 chunks.append(
-                    self._forward_chunk(
+                    decode(
                         [feat[start:end] for feat in flat_feats],
                         H,
                         W,
@@ -416,13 +425,12 @@ class TriDPT(nn.Module):
                 )
         return output
 
-    @staticmethod
-    def _instance_autocast(device: torch.device):
-        """Enable BF16 autocast for the CUDA instance path only."""
+    def _instance_autocast(self, device: torch.device):
+        dtype = self.training_instance_dtype if self.training else torch.bfloat16
         return torch.autocast(
             device_type=device.type,
-            dtype=torch.bfloat16,
-            enabled=device.type == "cuda",
+            dtype=dtype,
+            enabled=device.type == "cuda" and dtype != torch.float32,
         )
 
     def _prepare_pyramid(
@@ -439,9 +447,12 @@ class TriDPT(nn.Module):
         levels = []
         for stage_idx, layer_idx in enumerate(layer_indices):
             x = branch.norm(feats[layer_idx][:, patch_start_idx:])
-            x = x.permute(0, 2, 1).contiguous().reshape(
-                batch_size, channels, patch_h, patch_w
-            )
+            x = x.permute(0, 2, 1)
+            # The training DualDPT passed channels-last inputs to its projections.
+            # SegDPT explicitly made its own input contiguous.
+            if not self.training or branch is self.instance:
+                x = x.contiguous()
+            x = x.reshape(batch_size, channels, patch_h, patch_w)
             x = branch.projects[stage_idx](x)
             if self.pos_embed:
                 x = self._add_pos_embed(x, W, H)
@@ -472,7 +483,7 @@ class TriDPT(nn.Module):
         if ray_feature is not None:
             ray_feature = ray_feature.to(instance_feature.dtype)
         block = self.instance.scratch.geo_attns[stage_idx]
-        if self.training:
+        if self.training and self.use_gradient_checkpointing:
             return checkpoint(
                 block,
                 instance_feature,

@@ -19,6 +19,7 @@ from __future__ import annotations
 
 from typing import Optional
 
+import torch
 import torch.nn as nn
 
 from iggt4d.model.attention import Mlp
@@ -78,6 +79,7 @@ class CameraEnc(nn.Module):
         image_size,
         kv_cache_list: Optional[list] = None,
         use_cache: bool = False,
+        causal_mask: bool = False,
     ):
         """Encode camera parameters into pose tokens.
 
@@ -105,8 +107,12 @@ class CameraEnc(nn.Module):
             pose_tokens = self.trunk_norm(pose_tokens)
             return pose_tokens, new_kv_cache_list
 
+        mask = None
+        if causal_mask:
+            frames = torch.arange(pose_tokens.shape[1], device=pose_tokens.device)
+            mask = frames[:, None] >= frames[None, :]
         for block in self.trunk:
-            pose_tokens = block(pose_tokens)
+            pose_tokens = block(pose_tokens, attn_mask=mask)
 
         pose_tokens = self.trunk_norm(pose_tokens)
         return pose_tokens

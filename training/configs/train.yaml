@@ -1,0 +1,74 @@
+# Copyright (c) 2026 Beijing Horizon Information Technology Co., Ltd.
+# SPDX-License-Identifier: Apache-2.0
+
+# Experiment
+dataset_config: dataset.yaml # Relative to this file
+output_dir: outputs          # Saved to output_dir/experiment_name
+experiment_name: iggt4d-large # Experiment name
+resume: null                 # Checkpoint directory to resume from
+seed: 42                     # Training seed
+
+# Model
+size: large                  # large / giant
+initialization: da3          # random / da3 / iggt4d; resume takes precedence
+# Initialization checkpoint; architecture must match size
+pretrained_checkpoint: /path/to/DA3-LARGE-1.1/model.safetensors
+freeze_backbone_before_alternating: true # Freeze embeddings and blocks before alt_start; disable for random initialization
+gradient_checkpointing: true # Activation recomputation for backbone and decoder
+causal_mask: true            # Causal attention
+mixed_precision: bf16        # bf16 / fp16 / fp32
+
+# Training stages
+stage_epochs: {geometry: 6, geometry_instance: 9} # Geometry → joint geometry and instance
+gradient_accumulation_steps: 2 # Gradient accumulation steps
+pose_probability: 0.2        # Probability of conditioning on GT extrinsics
+first_frame_scale: true      # Normalize scale by the mean valid-point distance in the first frame
+first_frame_quantile: 0.98   # First-frame distance truncation quantile
+
+# Optimizer
+lr_geometry: 1e-5            # Geometry LR; continuous cosine decay across both stages
+lr_instance: 2e-4            # Instance LR
+weight_decay: 0.05           # AdamW weight decay
+betas: [0.9, 0.999]          # AdamW momentum coefficients
+eps: 1e-8                    # Numerical stability constant
+clip_norm: 1.0               # Gradient norm limit
+warmup_ratio: 0.05           # Warmup fraction of each branch’s training steps
+min_lr_factor: 0.001         # Minimum / initial LR
+
+# Loss
+# Total: geometry terms + instance.weight × four instance terms; margins are distance thresholds
+loss:
+  depth:
+    weight: 1.0
+    l1_weight: 1.0           # Depth L1 weight
+    confidence_weight: 1.0   # Weight of C·error − alpha·log(C)
+    confidence_alpha: 0.2    # Log-confidence regularization coefficient
+    gradient_weight: 1.0     # Spatial gradient L1 weight
+    valid_quantile: 0.98     # Error truncation quantile; 1 disables truncation
+  ray:
+    weight: 1.0
+    direction_weight: 1.0    # Ray direction L1 weight
+    origin_weight: 1.0       # Ray origin L1 weight
+  point:                    # 3D point L1
+    weight: 1.0
+    valid_quantile: 0.98     # Error truncation quantile; 1 disables truncation
+    bad_sample_threshold: 0.2 # Mean point-error threshold; 0 disables; use 0 for random initialization
+  camera:
+    weight: 1.0
+    translation_weight: 1.0  # Translation L1 weight
+    rotation_weight: 1.0     # Quaternion distance weight; minimum over q and −q
+    focal_weight: 0.5        # Focal length L1 weight
+  instance:
+    weight: 0.4              # Overall instance weight
+    intra_pull: {weight: 1.0, margin: 0.15} # Within-frame pixel-to-center attraction
+    intra_push: {weight: 1.0, margin: 1.10} # Within-frame inter-instance repulsion
+    cross_pull: {weight: 2.0, margin: 0.30} # Cross-frame same-instance attraction
+    cross_push: {weight: 1.0, margin: 1.00} # Cross-frame inter-instance repulsion
+    min_pixels: 50           # Minimum instance pixels at feature resolution
+
+# Logging and checkpoints
+logging:
+  scalar_interval: 1         # Scalar interval in optimizer steps
+  image_interval: 200        # Image interval in optimizer steps; 0 disables
+  max_image_size: 504        # Maximum image-log dimension
+checkpoint_interval: 0       # Checkpoint interval in optimizer steps; 0 saves only at epoch end

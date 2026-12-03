@@ -1,0 +1,29 @@
+# Copyright (c) 2026 Beijing Horizon Information Technology Co., Ltd.
+# SPDX-License-Identifier: Apache-2.0
+
+# index: absolute index path; scene_slots: samples per epoch; max_depth: depth limit; frame_gap: inclusive frame-ID gap range
+datasets:
+  robotwin: {scene_slots: 1000, max_depth: 50, frame_gap: [1, 6], index: /path/to/InsScene4D-147K/robotwin/train.joblib}
+  hoi4d: {scene_slots: 1000, max_depth: 50, frame_gap: [1, 6], index: /path/to/InsScene4D-147K/hoi4d/train.joblib}
+  re10k: {scene_slots: 700, max_depth: 50, frame_gap: [1, 6], index: /path/to/InsScene4D-147K/re10k/train.joblib}
+dataset_seed: 42             # Sampling seed
+workers: 4                   # DataLoader workers per training process
+
+frames_per_batch: 24         # Per-GPU frame budget at maximum resolution; scaled at lower resolutions
+batch_sampling:
+  single_clip_probability: 0.7 # Single-sequence probability; otherwise sample the sequence count uniformly
+  max_clips_per_batch: 12    # Maximum sequences per batch; at least 2 frames each
+# Sample [width, height] uniformly per batch
+resolutions: [[504, 280], [504, 308], [504, 336], [504, 364], [504, 392], [504, 420], [504, 448], [504, 476], [504, 504]]
+
+aug_crop: 16                 # Randomly enlarge by 0 to aug_crop−1 pixels, then crop
+aug_focal: false             # Minimum crop ratio (0–1); false disables
+augmentation:
+  cojitter: true             # Mix shared and frame-independent color augmentation
+  cojitter_ratio: 0.4        # Probability of frame-independent augmentation
+  # brightness/saturation/contrast/hue: jitter magnitude; p: probability
+  color_jitter: {brightness: 0.2, contrast: 0.4, saturation: 0.3, hue: 0.1, p: 0.75}
+  independent_color_jitter: {brightness: 0.1, contrast: 0.2, saturation: 0.15, hue: 0.05, p: 0.75}
+  gray_scale: false          # Random grayscale
+  gau_blur: true             # Random Gaussian blur
+  normalize_only: false      # Tensor conversion and ImageNet normalization only

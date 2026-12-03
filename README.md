@@ -23,7 +23,7 @@
 
 <div align="center">
 
-[![Project Page: IGGT4D](assets/project-page-badge.svg)](https://iggt4d.github.io/) [![arXiv: 2607.19228](assets/arxiv-badge.svg)](https://arxiv.org/abs/2607.19228) [![Hugging Face: IGGT4D checkpoint](assets/huggingface-badge.svg)](https://huggingface.co/HorizonRobotics/IGGT4D) [![Hugging Face: IGGT4D Benchmark](assets/huggingface-benchmark-badge.svg)](https://huggingface.co/datasets/HorizonRobotics/IGGT4D-Benchmark)
+[![Project Page: IGGT4D](assets/project-page-badge.svg)](https://iggt4d.github.io/) [![arXiv: 2607.19228](assets/arxiv-badge.svg)](https://arxiv.org/abs/2607.19228) [![Hugging Face: IGGT4D checkpoint](assets/huggingface-badge.svg)](https://huggingface.co/HorizonRobotics/IGGT4D) [![Hugging Face: IGGT4D Benchmark](assets/huggingface-benchmark-badge.svg)](https://huggingface.co/datasets/HorizonRobotics/IGGT4D-Benchmark) [![Hugging Face: InsScene4D-147K Dataset](assets/huggingface-dataset-badge.svg)](https://huggingface.co/datasets/HorizonRobotics/IGGT4D-InsScene4D-147K)
 
 </div>
 
@@ -103,13 +103,17 @@ pred["intrinsics"]   # Camera intrinsics (B, N, 3, 3)
 
 See the [evaluation guide](evaluation/evaluation.md) for static and dynamic geometry, instance segmentation, and open-vocabulary semantic segmentation. The [IGGT4D Benchmark](https://huggingface.co/datasets/HorizonRobotics/IGGT4D-Benchmark) hosts the instance and semantic evaluation archives.
 
+## Training
+
+Prepare the RoboTwin, RE10K and HOI4D subsets of [InsScene4D-147K](https://huggingface.co/datasets/HorizonRobotics/IGGT4D-InsScene4D-147K) with the [dataset guide](training/datasets/datasets.md). The [training guide](training/train.md) covers initialization from DA3 Large, DA3 Giant or IGGT4D checkpoints, streaming geometry training, joint geometry and instance training, and checkpoint resumption.
+
 ## To-Do List
 
 - [x] Release the paper and project page
 - [x] Release the inference code
 - [x] Release the model checkpoints
-- [ ] Release the dataset
-- [ ] Release the training code
+- [x] Release the [dataset](https://huggingface.co/datasets/HorizonRobotics/IGGT4D-InsScene4D-147K)
+- [x] Release the [training code](training/train.md)
 - [x] Release the [benchmark](https://huggingface.co/datasets/HorizonRobotics/IGGT4D-Benchmark)
 - [x] Release the [evaluation code](evaluation/evaluation.md)
 

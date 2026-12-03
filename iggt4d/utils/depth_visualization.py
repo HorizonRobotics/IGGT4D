@@ -22,6 +22,7 @@ def visualize_depth(
     normalize: bool = True,
     depth_min: float | None = None,
     depth_max: float | None = None,
+    inverse: bool = True,
 ) -> np.ndarray:
     depth_viz = np.asarray(depth).copy()
     valid_mask = depth_viz > 0
@@ -37,14 +38,13 @@ def visualize_depth(
         else:
             normalized = np.zeros_like(depth_viz)
         normalized[~valid_mask] = 0.0
-        depth_uint8 = ((1.0 - np.clip(normalized, 0.0, 1.0)) * 255).astype(
-            np.uint8
-        )
+        normalized = np.clip(normalized, 0.0, 1.0)
+        depth_uint8 = ((1.0 - normalized if inverse else normalized) * 255).astype(np.uint8)
         depth_uint8[~valid_mask] = 0
     else:
         scale_max = depth_max if depth_max is not None else 100.0
         normalized = np.clip(depth_viz / scale_max, 0.0, 1.0)
-        depth_uint8 = ((1.0 - normalized) * 255).astype(np.uint8)
+        depth_uint8 = ((1.0 - normalized if inverse else normalized) * 255).astype(np.uint8)
         depth_uint8[~valid_mask] = 0
 
     colored_depth = cv2.applyColorMap(depth_uint8, colormap)
