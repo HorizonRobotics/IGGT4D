@@ -22,3 +22,5 @@ outputs/
 *.pt
 
 .DS_Store
+
+/.vscode/

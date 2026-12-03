@@ -114,7 +114,16 @@ class IGGT4DNet(nn.Module):
             'ref_view_strategy': ref_view_strategy,
             'export_feat_layers': list(export_feat_layers or []),
         }
-        feats, aux_feats = self.backbone(x, **backbone_kwargs)
+        # Preserve the caller's precision while releasing autocast weight copies
+        # between backbone operations on long full-sequence inputs.
+        device_type = x.device.type
+        with torch.autocast(
+            device_type=device_type,
+            enabled=torch.is_autocast_enabled(device_type),
+            dtype=torch.get_autocast_dtype(device_type),
+            cache_enabled=False,
+        ):
+            feats, aux_feats = self.backbone(x, **backbone_kwargs)
         if not export_feat_layers:
             aux_feats = None
 
@@ -176,7 +185,7 @@ class IGGT4DNet(nn.Module):
         masks already stored in earlier frame predictions before concatenation.
         """
         batch_size, num_frames, _, H, W = x.shape
-        device = x.device
+        device = next(self.backbone.parameters()).device
         autocast_dtype = torch.bfloat16 if torch.cuda.is_bf16_supported() else torch.float16
         feat_layers = list(export_feat_layers or [])
         for module in self.backbone.modules():
@@ -205,12 +214,12 @@ class IGGT4DNet(nn.Module):
             unit="frame",
             dynamic_ncols=True,
         ):
-            current_x = x[:, frame_idx : frame_idx + 1]
+            current_x = x[:, frame_idx : frame_idx + 1].to(device, non_blocking=True)
             if extrinsics is not None:
                 with torch.autocast(device_type=device.type, enabled=False):
                     cam_token, cam_enc_kv_cache = self.cam_enc(
-                        extrinsics[:, frame_idx : frame_idx + 1],
-                        intrinsics[:, frame_idx : frame_idx + 1],
+                        extrinsics[:, frame_idx : frame_idx + 1].to(device, non_blocking=True),
+                        intrinsics[:, frame_idx : frame_idx + 1].to(device, non_blocking=True),
                         current_x.shape[-2:],
                         kv_cache_list=cam_enc_kv_cache,
                         use_cache=True,
@@ -218,7 +227,9 @@ class IGGT4DNet(nn.Module):
             else:
                 cam_token = None
 
-            with torch.autocast(device_type=device.type, dtype=autocast_dtype):
+            # Each backbone weight is used once per step. Avoid keeping its
+            # autocast copy resident alongside the FP32 decoder and the KV cache.
+            with torch.autocast(device_type=device.type, dtype=autocast_dtype, cache_enabled=False):
                 feats, aux_feats, past_key_values = self.backbone(
                     current_x,
                     cam_token=cam_token,

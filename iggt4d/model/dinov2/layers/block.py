@@ -45,7 +45,6 @@ class Block(nn.Module):
         ln_eps: float = 1e-6,
     ) -> None:
         super().__init__()
-        # print(f"biases: qkv: {qkv_bias}, proj: {proj_bias}, ffn: {ffn_bias}")
         self.norm1 = norm_layer(dim, eps=ln_eps)
         self.attn = attn_class(
             dim,

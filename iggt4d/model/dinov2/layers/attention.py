@@ -18,7 +18,7 @@ from torch.nn.attention import SDPBackend, sdpa_kernel
 from typing import Union, Tuple, Optional
 
 
-class _RawKVCache:
+class _AttentionKVCache:
     def __init__(self, key: Tensor, value: Tensor, max_frames: int) -> None:
         capacity = key.shape[2] * max_frames
         self.key = key.new_empty(*key.shape[:2], capacity, key.shape[-1])
@@ -105,24 +105,19 @@ class Attention(nn.Module):
         qkv = self.qkv(x).reshape(B, N, 3, self.num_heads, self.head_dim).permute(2, 0, 3, 1, 4)
         q, raw_k, v = qkv.unbind(0)
 
+        # The preallocated streaming path uses the same spatial grid every frame.
+        # Cache SDPA-ready keys there. Tuple caches keep their raw-key contract.
+        cache = past_key_values if isinstance(past_key_values, _AttentionKVCache) else None
+        preallocated = use_cache and (
+            cache is not None or (past_key_values is None and self._raw_kv_max_frames is not None)
+        )
         new_kv = None
-        if use_cache:
-            if isinstance(past_key_values, _RawKVCache):
-                cache = past_key_values
-            elif past_key_values is None and self._raw_kv_max_frames is not None:
-                cache = _RawKVCache(raw_k, v, self._raw_kv_max_frames)
-            else:
-                cache = None
-
-            if cache is not None:
-                raw_k, v = cache.append(raw_k, v)
-                new_kv = cache
-            else:
-                if past_key_values is not None:
-                    past_k, past_v = past_key_values[0], past_key_values[1]
-                    raw_k = torch.cat([past_k, raw_k], dim=2)
-                    v = torch.cat([past_v, v], dim=2)
-                new_kv = (raw_k, v)
+        if use_cache and not preallocated:
+            if past_key_values is not None:
+                past_k, past_v = past_key_values[:2]
+                raw_k = torch.cat([past_k, raw_k], dim=2)
+                v = torch.cat([past_v, v], dim=2)
+            new_kv = (raw_k, v)
 
         q, k = self.q_norm(q), self.k_norm(raw_k)
 
@@ -130,10 +125,19 @@ class Attention(nn.Module):
             if not (torch.isnan(pos).any() or torch.isinf(pos).any()):
                 q = self.rope(q, pos)
                 key_pos = pos
-                if use_cache:
+                if use_cache and not preallocated:
                     history_frames = k.shape[2] // pos.shape[1]
                     key_pos = pos.repeat(1, history_frames, 1)
                 k = self.rope(k, key_pos)
+
+        if preallocated:
+            if self.fused_attn and torch.is_autocast_enabled(x.device.type):
+                # Match the cast SDPA would perform on the normalized, rotated key.
+                k = k.to(torch.get_autocast_dtype(x.device.type))
+            if cache is None:
+                cache = _AttentionKVCache(k, v, self._raw_kv_max_frames)
+            k, v = cache.append(k, v)
+            new_kv = cache
 
         expanded_mask = None
 

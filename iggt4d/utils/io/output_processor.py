@@ -160,7 +160,3 @@ class OutputProcessor:
                 else:
                     ret[k] = aux[k]
         return ret
-
-
-# Backward compatibility alias
-OutputAdapter = OutputProcessor

@@ -79,8 +79,8 @@ def load_cameras(camera_dir: Path, num_frames: int) -> tuple[np.ndarray, np.ndar
     return extrinsics, intrinsics
 
 
-def build_model(device: torch.device) -> IGGT4D:
-    return IGGT4D().to(device).eval()
+def build_model(device: torch.device, checkpoint=None) -> IGGT4D:
+    return IGGT4D(checkpoint=checkpoint).to(device).eval()
 
 
 def save_outputs(
@@ -191,7 +191,7 @@ def run_inference(
         process_res_method=PROCESS_RESOLUTION_METHOD,
     )
     image_tensor, ext_tensor, int_tensor = model._prepare_model_inputs(
-        images, ext_cpu, int_cpu
+        images, ext_cpu, int_cpu, streaming=mode == "streaming"
     )
     raw_output = model._run_model_forward(
         image_tensor,
@@ -229,6 +229,7 @@ def run_inference(
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--weights", type=Path, help="IGGT4D checkpoint; defaults to checkpoints/model.safetensors")
     parser.add_argument("--image-dir", default="demo/images", type=Path)
     parser.add_argument("--camera-dir", default="demo/cams", type=Path)
     parser.add_argument(
@@ -322,7 +323,7 @@ def main() -> None:
     )
     logger.info("device=%s output=%s", device, output_dir)
 
-    model = build_model(device)
+    model = build_model(device, args.weights)
     try:
         output_dir.mkdir(parents=True, exist_ok=True)
         run_inference(

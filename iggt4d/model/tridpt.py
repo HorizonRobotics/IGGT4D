@@ -255,7 +255,7 @@ class TriDPT(nn.Module):
         H: int,
         W: int,
         patch_start_idx: int = 0,
-        chunk_size: int | None = 8,
+        chunk_size: int | None = 2,
         run_instance: bool = True,
     ) -> Dict:
         """Decode backbone features into depth, ray, and instance predictions.

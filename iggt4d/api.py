@@ -29,21 +29,20 @@ import torch
 import torch.nn as nn
 from PIL import Image
 
-from iggt4d.cfg import create_object, load_config
+from iggt4d.cfg import create_object
 from iggt4d.specs import Prediction
 from iggt4d.streaming_cluster import CLUSTERING_CONFIG
 from iggt4d.utils.geometry import affine_inverse
 from iggt4d.utils.io.input_processor import InputProcessor
 from iggt4d.utils.io.output_processor import OutputProcessor
 from iggt4d.utils.logger import logger
-from iggt4d.utils.model_loading import MODEL_CONFIG_PATH, load_model_weights
+from iggt4d.utils.model_loading import checkpoint_size, load_model_weights, model_config, resolve_checkpoint
 from iggt4d.utils.pose_align import align_poses_umeyama
 
 torch.backends.cudnn.benchmark = False
-# logger.info("CUDNN Benchmark Disabled")
 
 class IGGT4D(nn.Module):
-    """High-level inference API for the fixed IGGT4D architecture.
+    """High-level inference API for Large and Giant IGGT4D checkpoints.
 
     Construction loads the packaged model config and strictly restores its
     safetensors checkpoint. ``forward`` accepts preprocessed tensors, while
@@ -51,11 +50,12 @@ class IGGT4D(nn.Module):
     and result export.
     """
 
-    def __init__(self):
+    def __init__(self, checkpoint=None):
         super().__init__()
-        self.config = load_config(str(MODEL_CONFIG_PATH))
+        path = resolve_checkpoint(checkpoint)
+        self.config = model_config(checkpoint_size(path))
         self.model = create_object(self.config)
-        self.checkpoint_path = load_model_weights(self.model)
+        self.checkpoint_path = load_model_weights(self.model, path)
         self.model.eval()
 
         # Initialize processors
@@ -85,7 +85,7 @@ class IGGT4D(nn.Module):
         """Run tensor inference in full-sequence or streaming mode.
 
         Args:
-            image: Input batch with shape ``(B, N, 3, H, W)`` on the model device.
+            image: Input batch with shape ``(B, N, 3, H, W)`` on the model device, or on CPU for streaming.
             extrinsics: Optional camera extrinsics with shape ``(B, N, 4, 4)``.
             intrinsics: Optional camera intrinsics with shape ``(B, N, 3, 3)``.
             export_feat_layers: Layer indices to return intermediate features for.
@@ -108,7 +108,7 @@ class IGGT4D(nn.Module):
         # Determine optimal autocast dtype
         autocast_dtype = torch.bfloat16 if torch.cuda.is_bf16_supported() else torch.float16
         with torch.autocast(
-            device_type=image.device.type,
+            device_type=self._get_model_device().type if streaming else image.device.type,
             dtype=autocast_dtype,
             enabled=not streaming,
         ):
@@ -195,7 +195,9 @@ class IGGT4D(nn.Module):
         )
 
         # Prepare tensors for model
-        imgs, ex_t, in_t = self._prepare_model_inputs(imgs_cpu, extrinsics, intrinsics)
+        imgs, ex_t, in_t = self._prepare_model_inputs(
+            imgs_cpu, extrinsics, intrinsics, streaming=streaming
+        )
 
         # Normalize extrinsics
         ex_t_norm = self._normalize_extrinsics(ex_t.clone() if ex_t is not None else None)
@@ -279,12 +281,14 @@ class IGGT4D(nn.Module):
         imgs_cpu: torch.Tensor,
         extrinsics: torch.Tensor | None,
         intrinsics: torch.Tensor | None,
+        *,
+        streaming: bool = False,
     ) -> tuple[torch.Tensor, torch.Tensor | None, torch.Tensor | None]:
         """Prepare tensors for model input."""
         device = self._get_model_device()
 
-        # Move images to model device
-        imgs = imgs_cpu.to(device, non_blocking=True)[None].float()
+        imgs = imgs_cpu if streaming else imgs_cpu.to(device, non_blocking=True)
+        imgs = imgs[None].float()
 
         # Convert camera parameters to tensors
         ex_t = (
@@ -361,7 +365,7 @@ class IGGT4D(nn.Module):
         When ``streaming`` is True, run the model frame by frame with KV-cache
         reuse. Otherwise, run the regular full-sequence forward.
         """
-        device = imgs.device
+        device = self._get_model_device() if streaming else imgs.device
         need_sync = device.type == "cuda"
         if need_sync:
             torch.cuda.synchronize(device)
